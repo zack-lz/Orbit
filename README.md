@@ -1,9 +1,3 @@
-> **Orbit Bridge 3.0.0** · [Codex and Claude setup](docs/ORBIT3.md) · [Mac ZIP](https://github.com/zack-lz/Orbit/releases/latest/download/Orbit-Bridge-mac.zip) · [Windows ZIP](https://github.com/zack-lz/Orbit/releases/latest/download/Orbit-Bridge-windows.zip)
->
-> **Mac 升级**：解压后在 Orbit-Bridge 文件夹运行 `bash install.sh --codex-only`。保留已有配对和 Claude 设置。在 Codex 中审核并信任 Hook。请勿先卸载。完整审批界面需要 Orbit 3 客户端。
->
-> **Mac upgrade** — Run `bash install.sh --codex-only` from the extracted Orbit-Bridge folder. Review the hooks in Codex. Keep your existing pairing and Claude settings. Do not uninstall first. Full approval UI requires Orbit 3.
-
 <p align="center">
   <img src="assets/icon-256.png" width="96" height="96" alt="Orbit icon">
 </p>
@@ -11,8 +5,7 @@
 <h1 align="center">Orbit</h1>
 
 <p align="center">
-  Your Claude Code quota, permission requests and Apple Music — on your iPhone and Apple Watch.<br>
-  The computer keeps doing the work. Orbit keeps it within reach.
+  Compare Codex and Claude Code limits, review requests and control Apple Music from iPhone and Apple Watch.
 </p>
 
 <p align="center">
@@ -40,9 +33,32 @@
 1. the **Orbit app** for iPhone and Apple Watch, and
 2. the **Orbit bridge** — a lightweight program you run on your own **Mac or Windows PC** (this repository).
 
-The bridge reads your Claude Code usage, forwards Claude Code permission requests to your wrist, and controls Apple Music on the computer. The phone and watch talk to it directly over your home Wi-Fi. There is no Orbit cloud, no account on our side and nothing is uploaded.
+The bridge reads Codex and Claude Code usage, forwards supported permission requests to your wrist, and controls Apple Music on the computer. The phone and watch talk to it directly over your home Wi-Fi. There is no Orbit cloud, no account on our side and nothing is uploaded.
 
-> Orbit is an independent community project. It is not affiliated with, or endorsed by, Apple or Anthropic. "Claude", "Apple Music", "iPhone" and "Apple Watch" belong to their respective owners.
+> Orbit is an independent community project. It is not affiliated with, or endorsed by, Apple, OpenAI or Anthropic. "Claude", "Apple Music", "iPhone" and "Apple Watch" belong to their respective owners.
+
+## Orbit Bridge 3.0.0 · Usage update
+
+[中文说明](#中文说明) · [Setup and rollback](docs/ORBIT3.md) · [Downloads](#download)
+
+**Check your package first.** The usage update includes `codex_usage.py`. Earlier 3.0.0 archives lack this file. Use Orbit 3.0.0 mobile build 11 or later for the comparison view.
+
+| AI view | What you see |
+| --- | --- |
+| All | Compare remaining 5-hour and 7-day quotas, reset countdowns and today's tokens. Tap either card for details. |
+| Codex | Account limits and daily tokens from the signed-in Codex app server. Local session counters supply hourly charts and model activity when available. |
+| Claude | Claude Code limits, reset times and local input and output activity. |
+
+Account and local totals cover different activity. Orbit keeps them separate. A dash means a reading is unavailable. Filters only affect the dashboard and history. Pending requests stay visible.
+
+### Enable Codex
+
+- **Mac, already paired on 3.0** — Extract the updated ZIP and run `bash Upgrade-Orbit.command` from the Orbit-Bridge folder. The script backs up the bridge code, keeps pairing, restarts the service and checks the meter.
+- **New Mac setup** — Run `bash install.sh --codex-only` for Codex. For both providers run `bash install.sh` followed by `bash install.sh --codex`.
+- **Windows** — Follow the Windows setup below. With the packaged virtual environment active, run `python orbit_hooks.py install Codex`. Preserve the existing `.state` directory when upgrading.
+- **Approvals** — Review the Orbit hooks in Codex. Open Orbit to inspect supported commands and patches. Unanswered requests return to the computer after 90 seconds. Turn notifications report the end of a turn, not whether it succeeded.
+
+Use a trusted private network. The bridge reads account counters through the local Codex app server and aggregates available session logs. Usage reporting does not require sharing an API key with Orbit.
 
 ## How it works
 
@@ -54,7 +70,7 @@ flowchart LR
     end
     subgraph "Your computer (Mac or Windows)"
       B[Orbit bridge]
-      C[Claude Code]
+      C[Codex / Claude Code]
       M[Apple Music]
     end
     P -- "QR pairing · long-lived key" --> B
@@ -93,12 +109,12 @@ flowchart LR
 
 ## Download
 
-Pick the package for the computer that runs Claude Code and Apple Music:
+Choose the computer running your AI tools or Apple Music:
 
 | Computer | Package | What it contains |
 |---|---|---|
-| **Mac** | [Orbit-Bridge-mac.zip](https://github.com/zack-lz/Orbit/releases/latest/download/Orbit-Bridge-mac.zip) | Claude bridge + Music.app remote, installer script |
-| **Windows** | [Orbit-Bridge-windows.zip](https://github.com/zack-lz/Orbit/releases/latest/download/Orbit-Bridge-windows.zip) | Claude bridge + Apple Music for Windows remote, one-click launcher |
+| **Mac** | [Orbit-Bridge-mac.zip](https://github.com/zack-lz/Orbit/releases/latest/download/Orbit-Bridge-mac.zip) | Codex / Claude bridge + Music.app remote, installer script |
+| **Windows** | [Orbit-Bridge-windows.zip](https://github.com/zack-lz/Orbit/releases/latest/download/Orbit-Bridge-windows.zip) | Codex / Claude bridge + Apple Music for Windows remote, one-click launcher |
 
 All releases: **[github.com/zack-lz/Orbit/releases](https://github.com/zack-lz/Orbit/releases)**. The source of both packages is in [`mac/`](mac) and [`windows/`](windows).
 
@@ -156,7 +172,7 @@ No Python 3.11? See [Installing Python 3.11 on Windows](#installing-python-311-o
 1. Put the iPhone and the computer on the same Wi-Fi.
 2. Open **Orbit** and sign in with Apple.
 3. **Music tab → Scan to add**: scan the QR code labelled **Music** (called *音乐控制 Music* on Windows).
-4. **Claude tab → Scan to connect**: scan the QR code labelled **Claude**.
+4. **AI tab → Scan to connect**: scan the QR code labelled **Claude**.
 5. If the page shows several sets of codes, use the set that matches your home Wi-Fi address. Pairing is stored; you only do this once per computer.
 6. The Apple Watch receives the connection from the iPhone automatically.
 
@@ -164,20 +180,20 @@ No Python 3.11? See [Installing Python 3.11 on Windows](#installing-python-311-o
 
 ### 3 · Use it
 
-* **Claude tab** — ring = remaining 5-hour quota. Tap the circular-arrow row under it to take a live reading. Pull down to refresh.
-* **Approvals** — when Claude Code asks for permission, a notification with **Allow** and **Deny** appears on your iPhone and Apple Watch. The app's Claude tab also lists pending requests and a history.
+* **AI tab** — ring = remaining 5-hour quota. Tap the circular-arrow row under it to take a live reading. Pull down to refresh.
+* **Approvals** — when Claude Code asks for permission, a notification with **Allow** and **Deny** appears on your iPhone and Apple Watch. The app's AI tab also lists pending requests and a history.
 * **Music tab** — the full remote. Menu (⋯) lets you add another computer, switch computers, refresh or delete one.
 
 ## What the installer changes
 
-Both packages connect Claude Code to Orbit by editing `~/.claude/settings.json` (a backup is made first):
+The default Claude setup connects Claude Code to Orbit by editing `~/.claude/settings.json` (a backup is made first):
 
 | Setting | Purpose |
 |---|---|
 | `hooks.PermissionRequest` | Sends permission requests to the bridge so you can answer from the watch. If the bridge is down or nobody answers, nothing changes — you get the normal prompt. |
 | `statusLine` | Gives the bridge live usage numbers while you use the terminal UI. Only set if you do not already have a status line. |
 
-Mac: files live in `~/.claude-watch/`, the service is a user LaunchAgent (`com.orbit.bridge`).  
+Mac: files live in `~/.claude-watch/`, the service is a user LaunchAgent (`com.orbit.bridge`).
 Windows: files live in the folder you unzipped, plus a Startup shortcut `Orbit Bridge.lnk` if you enabled auto-start.
 
 ## About quota accuracy
@@ -221,7 +237,7 @@ References: [Python 3.11 download](https://www.python.org/downloads/release/pyth
 * **Long, random key.** Every installation generates its own key (≥ 128 bits). Requests without it are rejected; after 8 wrong attempts from one address, that address is blocked for 5 minutes.
 * **The QR code is the key.** Anyone with the full pairing link can read your quota and answer approval requests. Keys do not expire and are stored in plain text on the computer; revoke by deleting the key file and re-pairing (see [SECURITY.md](docs/SECURITY.md)).
 * **No readable cloud copy.** Orbit has no accounts and no database of your data. The only external traffic is the Claude Code calls *your* Claude Code already makes, and — for push and remote access — **encrypted** messages through the Orbit relay (see [above](#push-notifications-and-the-relay)). The relay can see *that* a bridge is active and when, not what it says.
-* **Approvals are narrow.** The bridge only relays what Claude Code's hook gives it (tool name and a short summary). Decisions are single-use; **Allow** from the lock screen requires an unlocked iPhone.
+* **Approvals are narrow.** For Claude, the bridge only relays what Claude Code's hook gives it (tool name and a short summary). Decisions are single-use; **Allow** from the lock screen requires an unlocked iPhone.
 * **App lock.** The iPhone app requires Sign in with Apple and Face ID / passcode, re-locks after 30 seconds in the background and hides its content in the app switcher. The Apple Watch follows the iPhone sign-in.
 * **Separate users.** Signing out, or signing in with a different Apple account, wipes all saved connections on that device.
 
@@ -243,7 +259,7 @@ Apple only lets an app's **owner** send push notifications. So that every user g
 |---|---|
 | The phone can't connect | Same Wi-Fi? Mac: `curl http://localhost:8765/health` should print `{"ok": true}`. Windows: allow Python on **Private networks**; ports **8765** (music) and **8766** (Claude). |
 | QR page shows no QR image | The `qrcode` package is missing — re-run the installer / launcher. |
-| "Not a valid Orbit QR code" | You scanned the other code. Claude tab wants the **Claude** code, Music tab wants the **Music** code. |
+| "Not a valid Orbit QR code" | You scanned the other code. AI tab wants the **Claude** code, Music tab wants the **Music** code. |
 | Quota is empty | Claude Code must be installed and signed in on that computer (`claude auth login`). The bridge looks for `claude` on PATH and in the usual install folders. |
 | Quota seems behind | Tap the refresh row for a live reading. |
 | Mac: "can't control Music" | *System Settings → Privacy & Security → Automation* → allow the Python entry to control **Music**. |
@@ -251,7 +267,7 @@ Apple only lets an app's **owner** send push notifications. So that every user g
 | Windows: nothing happens at start-up | Run `START.bat` and read the window; logs are in `.state\server.log` and `.state\runner.log`. |
 | Nothing works away from home | The bridge must be running on your computer (and the computer awake). Check `ORBIT_REMOTE` isn't `0`, and that `cryptography` is installed (re-run the installer). The status pill should say **Remote**. |
 | No notification with the app closed | Open Orbit once while connected so it registers with the relay; allow notifications in iOS Settings; keep the computer awake. Notifications reach the watch when the iPhone is locked (iOS rule). |
-| Approvals don't reach the watch | iPhone and computer on the same Wi-Fi? Open the Claude tab once so the bridge knows the app is active. Check Claude Code settings still contain the Orbit hook. |
+| Approvals don't reach the watch | iPhone and computer on the same Wi-Fi? Open the AI tab once so the bridge knows the app is active. Check Claude Code settings still contain the Orbit hook. |
 
 ## Uninstall
 
@@ -289,11 +305,33 @@ Copyright 2026 Zixian Lin. This repository (the Orbit bridge for Mac and Windows
 
 ## 中文说明
 
-**Orbit 把你电脑上的 Claude Code 额度、授权请求和 Apple Music 带到 iPhone 和 Apple Watch 上。** 电脑照常工作，Orbit 让你随手可及。
+**Orbit 把 Codex 和 Claude Code 的额度、授权请求和 Apple Music 遥控放在 iPhone 与 Apple Watch 上。**
 
 它由两部分组成：**Orbit App**（iPhone + Apple Watch），以及运行在你自己的 **Mac 或 Windows 电脑**上的 **Orbit bridge**（本仓库）。手机和手表在家庭 Wi-Fi 内直接连接 bridge，没有 Orbit 云服务，不上传任何数据。
 
-> 这是独立的社区项目，与 Apple、Anthropic 没有隶属或官方背书关系。
+> 这是独立的社区项目，与 Apple、OpenAI、Anthropic 没有隶属或官方背书关系。
+
+### 3.0.0 用量更新
+
+先检查解压目录中是否有 `codex_usage.py`。早期 3.0.0 安装包没有这个文件。对比界面需要手机端 3.0.0（Build 11）或更新版本。
+
+| 页面 | 显示内容 |
+| --- | --- |
+| 全部 | 两张卡片分别显示 5 小时和 7 天剩余额度、重置倒计时及今日 Token。点击卡片查看详情。 |
+| Codex | 显示已登录 Codex 账户的额度和今日总量。有本机会话记录时，额外显示每小时用量和模型分布。 |
+| Claude | 显示 Claude Code 额度、重置时间和本机输入输出统计。 |
+
+两种统计覆盖的使用范围不同，因此分开显示。横线表示暂时无法读取。切换筛选项不会隐藏待审批请求。
+
+**Mac 升级**
+
+已有 3.0 配对时，解压新版 Mac 包，在 Orbit-Bridge 目录执行 `bash Upgrade-Orbit.command`。脚本会备份旧代码、保留配对、重启服务并检查额度接口。不要先卸载。首次只接入 Codex 可运行 `bash install.sh --codex-only`。同时接入两者时，先运行 `bash install.sh`，再运行 `bash install.sh --codex`。
+
+**Windows 升级**
+
+停止旧版 Bridge，保留原来的 `.state` 文件夹并替换程序文件。按下文启动后，在自带的 Python 虚拟环境里执行 `python orbit_hooks.py install Codex`。
+
+在 Codex 中审核并信任 Orbit Hook。收到授权通知后，打开 Orbit 核对命令或补丁。90 秒内无人处理，审批会交回电脑。回合结束通知不代表命令成功。请仅在可信的局域网中使用。详见[安装与回退说明](docs/ORBIT3.md)。
 
 ### 功能
 
@@ -315,8 +353,8 @@ Copyright 2026 Zixian Lin. This repository (the Orbit bridge for Mac and Windows
 
 | 电脑 | 下载 | 内容 |
 |---|---|---|
-| **Mac** | [Orbit-Bridge-mac.zip](https://github.com/zack-lz/Orbit/releases/latest/download/Orbit-Bridge-mac.zip) | Claude bridge + “音乐”遥控 + 安装脚本 |
-| **Windows** | [Orbit-Bridge-windows.zip](https://github.com/zack-lz/Orbit/releases/latest/download/Orbit-Bridge-windows.zip) | Claude bridge + Apple Music for Windows 遥控 + 一键启动 |
+| **Mac** | [Orbit-Bridge-mac.zip](https://github.com/zack-lz/Orbit/releases/latest/download/Orbit-Bridge-mac.zip) | Codex / Claude bridge + “音乐”遥控 + 安装脚本 |
+| **Windows** | [Orbit-Bridge-windows.zip](https://github.com/zack-lz/Orbit/releases/latest/download/Orbit-Bridge-windows.zip) | Codex / Claude bridge + Apple Music for Windows 遥控 + 一键启动 |
 
 所有版本见 [Releases](https://github.com/zack-lz/Orbit/releases)。两个版本的源码分别在 [`mac/`](mac) 和 [`windows/`](windows)。
 
@@ -364,14 +402,14 @@ Copyright 2026 Zixian Lin. This repository (the Orbit bridge for Mac and Windows
 
 1. iPhone 与电脑连同一个 Wi-Fi，打开 Orbit 并用 Apple 登录。
 2. **音乐**页 → “扫码添加”，扫标有 **音乐** 的二维码。
-3. **Claude** 页 → “扫码连接”，扫标有 **Claude** 的二维码。
+3. **AI** 页 → “扫码连接”，扫标有 **Claude** 的二维码。
 4. 页面里有多组二维码时，选与你家 Wi-Fi 对应的那一组。配对后长期保存，手表会自动从 iPhone 获得连接。
 
 二维码里含有访问密钥，请当作密码，不要把截图发给别人。
 
 **第 3 步：使用**
 
-* **Claude 页**：圆环是 5 小时剩余额度，点下面的循环箭头一行读取实时额度，下拉也可刷新。
+* **AI 页**：圆环是 5 小时剩余额度，点下面的循环箭头一行读取实时额度，下拉也可刷新。
 * **授权**：Claude Code 需要授权时，iPhone 和 Apple Watch 会收到带“同意/拒绝”按钮的通知。
 * **音乐页**：完整遥控器；右上角菜单可以添加、切换、刷新或删除电脑。
 
