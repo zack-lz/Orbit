@@ -1,0 +1,30 @@
+# Publishes the Mac and Windows downloads when VERSION names a release that does not exist yet.
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and publish
+        run: |
+          version=$(tr -d '[:space:]' < VERSION)
+          if gh release view "v$version" >/dev/null 2>&1; then echo "v$version already published."; exit 0; fi
+          for p in mac windows; do
+            mkdir -p "out/$p"
+            cp -R "$p" "out/$p/Orbit-Bridge"
+            cp LICENSE docs/ORBIT3.md "out/$p/Orbit-Bridge/"
+            (cd "out/$p" && zip -qr "../Orbit-Bridge-$p.zip" Orbit-Bridge)
+          done
+          gh release create "v$version" out/Orbit-Bridge-mac.zip out/Orbit-Bridge-windows.zip \
+            --target "$GITHUB_SHA" --title "Orbit Bridge $version" --generate-notes --latest

@@ -11,6 +11,8 @@ Only the Python standard library is used.
 import base64
 import hashlib
 from orbit_hooks import sign
+from codex_usage import Meter
+codex_meter = Meter()
 import json
 import os
 import select
@@ -647,7 +649,7 @@ def remote_loop():
             chan, now = _chan(), time.time()
             with lock:
                 pend = any(p["decision"] is None for p in pending.values())
-                sig = (usage.get("five_hour_pct"), usage.get("seven_day_pct"), tuple(sorted(pending)), len(history), turns[-1]["id"] if turns else None)
+                sig = (usage.get("five_hour_pct"), usage.get("seven_day_pct"), codex_meter.snapshot.get("checked"), tuple(sorted(pending)), len(history), turns[-1]["id"] if turns else None)
             active = now < _remote["active_until"]
             body = {"wait": 20 if (active or pend) else 0}
             if sig != _remote["sig"] or now - _remote["last_upload"] > 90 or (active and now - _remote["last_upload"] > 4):
@@ -658,6 +660,8 @@ def remote_loop():
             for enc in resp.get("decisions", []):
                 _apply_remote_decision(enc, chan)
             if resp.get("poke"):
+                if time.time() - codex_meter.snapshot.get("checked",0) > 60:
+                    codex_meter.wake.set()
                 _remote["active_until"] = time.time() + 300
                 _remote["sig"] = None                       # upload again right away
                 if resp.get("probe"):
@@ -679,6 +683,7 @@ def snapshot_state():
                 "server_time": time.time(), "history": list(history[-8:])[::-1], "stats": stats,
                 "host": socket.gethostname(), "turns": list(reversed(turns)), "orbitVersion": 3}
     snap["forecast"] = forecast()
+    snap["codex"] = codex_meter.snapshot
     try:
         # Current LAN addresses, so a phone with a stale (DHCP-changed) address can find its way back home.
         snap["lan"] = [f"http://{ip}:{PORT}" for ip in lan_addresses()][:4]
@@ -1001,6 +1006,7 @@ class Handler(BaseHTTPRequestHandler):
                         turns.append(item)
                         del turns[:-12]
                     _remote_wake.set()
+                    if provider == "Codex": codex_meter.wake.set()
                     notice = dict(item, tool="Stop", summary="Turn ended")
                     threading.Thread(target=send_push, args=(body, "done-"+secrets.token_hex(12), notice, "turn"), daemon=True).start()
                     return self._json(200, {})
@@ -1057,6 +1063,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(503, {"error": str(e)})
             return self._json(200, {"ok": True})
 
+        if self.path == "/refresh/codex":
+            if not self._authed():
+                return self._json(401, {"error":"bad token"})
+            codex_meter.wake.set()
+            return self._json(200, {"ok":True})
         if self.path == "/refresh":
             if not self._authed():
                 return self._json(401, {"error": "bad token"})
@@ -1091,6 +1102,7 @@ def _serve():
     os.makedirs(HOME, exist_ok=True)
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     srv.daemon_threads = True
+    threading.Thread(target=codex_meter.loop, daemon=True).start()
     threading.Thread(target=usage_loop, daemon=True).start()
     threading.Thread(target=stats_loop, daemon=True).start()
     threading.Thread(target=remote_loop, daemon=True).start()

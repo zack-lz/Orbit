@@ -8,7 +8,8 @@ binding = "KV"
 id = "REPLACE_WITH_KV_NAMESPACE_ID"
 
 [vars]
-TOPIC = "com.zixianlin.appletools"   # the app's bundle id; the relay serves only this app
+TOPIC = "com.zixianlin.appletools"                       # the iPhone app's bundle id; the relay serves only this app
+TOPIC_WATCH = "com.zixianlin.appletools.watchkitapp"      # its Apple Watch app (direct watch notifications)
 
 # Secrets (never commit them):  wrangler secret put APNS_KEY / APNS_KEY_ID / APNS_TEAM_ID
 
