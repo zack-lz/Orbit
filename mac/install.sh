@@ -94,8 +94,19 @@ if [ $LAUNCHD = 1 ]; then
 </dict></plist>
 PL
   launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
-  launchctl bootstrap "gui/$(id -u)" "$PLIST"
-  sleep 2
+  # A bridge that was already running needs a moment to stop; starting it again too early fails.
+  started=0
+  for _ in $(seq 20); do
+    if launchctl bootstrap "gui/$(id -u)" "$PLIST" 2>/dev/null; then started=1; break; fi
+    sleep 1
+  done
+  [ $started = 1 ] || { echo "Could not start the bridge. Restart this Mac, or run install.sh again."; exit 1; }
+  answered=0
+  for _ in $(seq 30); do
+    if curl -fs -m 2 "http://127.0.0.1:8765/health" >/dev/null; then answered=1; break; fi
+    sleep 1
+  done
+  [ $answered = 1 ] || { echo "The bridge started but does not answer. See $DIR/bridge.log"; exit 1; }
   echo "Bridge running. Opening the pairing page — scan it with Orbit (AI tab → 扫码连接)."
   open "http://localhost:8765/connect"
 else
