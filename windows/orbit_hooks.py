@@ -20,6 +20,16 @@ def sign(token, data):
     return hmac.new(token.encode(), b"orbit-hook-v3:" + data, hashlib.sha256).hexdigest()
 
 
+def prove(token, nonce, address):
+    """Answer to GET /identify: shows this computer holds the pairing key without revealing it, so the phone can find
+    its computer again after the router hands out a new address. The address it was asked on is part of the proof, so
+    another device cannot pass the question on and pose as this computer. None for a malformed question."""
+    if not token or not re.fullmatch(r"[0-9a-f]{32}", nonce or ""):
+        return None
+    address = address.removeprefix("::ffff:")
+    return hmac.new(token.encode(), f"orbit-identify-v1:{nonce}:{address}".encode(), hashlib.sha256).hexdigest()
+
+
 def handle(event, provider, token, port):
     kind = event.get("hook_event_name")
     if kind not in ("Stop", "PermissionRequest") or not token:

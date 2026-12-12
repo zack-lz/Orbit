@@ -10,11 +10,12 @@ Only the Python standard library is used.
 """
 import base64
 import hashlib
-from orbit_hooks import sign
+from orbit_hooks import prove, sign
 from codex_usage import Meter
 codex_meter = Meter()
 import json
 import os
+import re
 import select
 import socket
 import secrets
@@ -910,9 +911,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(403, {"error": "open this page on the Mac itself"})
             return self._html(connect_page())
         path = self.path.split("?")[0]
+        if path.startswith("/identify/"):
+            proof = prove(TOKEN, path[10:], self.connection.getsockname()[0])
+            return self._json(200, {"orbit": 1, "proof": proof}) if proof else self._json(400, {"error": "bad question"})
         if IS_MAC and path == "/events" and "websocket" in self.headers.get("Upgrade", "").lower():
             return self._ws_events()
-        if IS_MAC and (path == "/" or (path.startswith("/app/") and path.endswith("/"))):
+        if IS_MAC and (path == "/" or re.fullmatch(r"/app/\w+/?", path)):
             try:
                 body = open(os.path.join(WEB, "index.html"), "rb").read()
             except OSError:

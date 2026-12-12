@@ -23,6 +23,7 @@ import os
 from aiohttp import web
 from player_worker import PlayerWorker
 from timed_lyrics import LyricService
+from orbit_hooks import prove
 
 ORBIT_CLAUDE_PORT = int(os.environ.get("ORBIT_CLAUDE_PORT", "8766"))   # Claude bridge (usage + approvals)
 
@@ -431,6 +432,14 @@ class Remote:
             with contextlib.suppress(asyncio.CancelledError):
                 await self.queue_task
 
+    async def identify(self, request):
+        """Lets a paired phone recognise this computer at a new address (see orbit_hooks.prove)."""
+        address = request.transport.get_extra_info('sockname')[0]
+        proof = prove(self.token, request.match_info['nonce'], address)
+        if not proof:
+            raise web.HTTPBadRequest(text='bad question')
+        return web.json_response({'orbit': 1, 'proof': proof})
+
     @web.middleware
     async def guard(self, request, handler):
         # Reject DNS-rebinding hosts. LAN HTTP is intentionally local only.
@@ -736,7 +745,9 @@ class Remote:
         app = web.Application(middlewares=[self.guard], client_max_size=2048)
         app.router.add_get('/', self.index)
         app.router.add_get('/app/{version}/', self.index)
+        app.router.add_get('/app/{version}', self.index)       # links saved by Orbit 2.0.2-3.0.0 lack the slash
         app.router.add_get('/events', self.events)
+        app.router.add_get('/identify/{nonce}', self.identify)
         app.router.add_get('/assets/{name}', self.asset)
         app.router.add_get('/connect', self.connect)
         app.router.add_get('/api/state', self.status)
