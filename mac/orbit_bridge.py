@@ -10,6 +10,7 @@ Only the Python standard library is used.
 """
 import base64
 import hashlib
+from orbit_hooks import sign
 import json
 import os
 import select
@@ -228,7 +229,7 @@ def encrypt_for_phone(obj):
     return base64.b64encode(nonce + ct).decode()
 
 
-def send_push(hook, rid):
+def send_push(hook, rid, info=None, kind="approval"):
     """Ask the push relay to notify the user's iPhone (mirrored to the watch). The text is end-to-end encrypted;
     if encryption is unavailable the push carries no text and no Allow/Deny buttons (tap opens the app)."""
     import urllib.error
@@ -236,16 +237,17 @@ def send_push(hook, rid):
     devs = load_devices()
     if not devs:
         return False
-    d0 = describe(hook)
+    d0 = info or describe(hook)
     try:
-        enc = encrypt_for_phone({"tool": d0["tool"], "summary": d0["summary"], "cwd": d0["cwd"], "id": rid})
+        enc = encrypt_for_phone({"tool": d0["tool"], "summary": "Open Orbit to review" if rid.startswith("cx-") else d0["summary"], "cwd": d0["cwd"], "id": rid,
+                                 "provider": d0.get("provider","Claude"), "kind": kind})
     except Exception as e:  # noqa: BLE001  (e.g. `cryptography` not installed)
         sys.stderr.write(f"push encryption unavailable, sending a generic push: {e}\n")
         enc = ""
     ok, dead = False, []
     for d in devs:
         req = urllib.request.Request(
-            d["url"] + "/v1/push", data=json.dumps({"enc": enc, "id": rid}).encode(), method="POST",
+            d["url"] + "/v1/push", data=json.dumps({"enc": enc, "id": rid, "kind": kind}).encode(), method="POST",
             headers={"Content-Type": "application/json", "User-Agent": RELAY_UA,
                      "X-Relay-Id": d["id"], "Authorization": "Bearer " + d["secret"]})
         try:
@@ -467,6 +469,7 @@ def usage_loop():
         time.sleep(int(os.environ.get("CLAUDE_WATCH_USAGE_EVERY", "15")))
 
 
+turns = []
 history = []        # decided approvals, newest last: {tool, summary, allow, at}
 usage_samples = []  # (time, five_hour_pct) for the burn-rate forecast
 stats = {}          # today's usage computed from Claude Code transcripts
@@ -576,12 +579,12 @@ def stats_loop():
 
 def apply_decision(rid, allow):
     with lock:
-        p = pending.get(rid)
-        if not p or p["decision"] is not None:
+        p = pending.get(rid) if isinstance(rid, str) else None
+        if not p or type(allow) is not bool or p["decision"] is not None or time.monotonic() >= p["deadline"]:
             return False
         p["decision"] = {"behavior": "allow"} if allow else {"behavior": "deny", "message": "Denied from Orbit"}
         p["event"].set()
-        history.append({"tool": p["info"]["tool"], "summary": p["info"]["summary"][:80], "allow": allow, "at": time.time()})
+        history.append({"requestId": rid, "provider": p["info"]["provider"], "tool": p["info"]["tool"], "summary": p["info"]["cwd"] if rid.startswith("cx-") else p["info"]["summary"][:80], "allow": allow, "at": time.time()})
     _remote_wake.set()
     return True
 
@@ -628,7 +631,7 @@ def _apply_remote_decision(enc, chan):
     _consumed.add(obj.get("n"))
     if len(_consumed) > 500:
         _consumed.clear()
-    apply_decision(str(obj.get("id", "")), bool(obj.get("allow")))
+    apply_decision(str(obj.get("id", "")), obj.get("allow"))
 
 
 def remote_loop():
@@ -644,7 +647,7 @@ def remote_loop():
             chan, now = _chan(), time.time()
             with lock:
                 pend = any(p["decision"] is None for p in pending.values())
-                sig = (usage.get("five_hour_pct"), usage.get("seven_day_pct"), tuple(sorted(pending)), len(history))
+                sig = (usage.get("five_hour_pct"), usage.get("seven_day_pct"), tuple(sorted(pending)), len(history), turns[-1]["id"] if turns else None)
             active = now < _remote["active_until"]
             body = {"wait": 20 if (active or pend) else 0}
             if sig != _remote["sig"] or now - _remote["last_upload"] > 90 or (active and now - _remote["last_upload"] > 4):
@@ -674,7 +677,7 @@ def snapshot_state():
         ]
         snap = {"usage": dict(usage), "pending": sorted(items, key=lambda x: x["created_at"]),
                 "server_time": time.time(), "history": list(history[-8:])[::-1], "stats": stats,
-                "host": socket.gethostname()}
+                "host": socket.gethostname(), "turns": list(reversed(turns)), "orbitVersion": 3}
     snap["forecast"] = forecast()
     try:
         # Current LAN addresses, so a phone with a stale (DHCP-changed) address can find its way back home.
@@ -764,9 +767,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def _body(self):
         n = int(self.headers.get("Content-Length") or 0)
-        if n > 1_000_000:
+        if not 0 <= n <= 1_000_000:
             raise ValueError("body too large")
         raw = self.rfile.read(n) if n else b"{}"
+        self.raw_body = raw
         return json.loads(raw or b"{}")
 
     def _is_local(self):
@@ -976,32 +980,60 @@ class Handler(BaseHTTPRequestHandler):
                          "context_pct": (body.get("context_window") or {}).get("used_percentage")})
             return self._json(200, {"ok": True})
 
-        if self.path == "/request":
-            if not self._is_local():
+        if self.path in ("/request", "/orbit-hook"):
+            if not self._is_local() or not isinstance(body, dict):
                 return self._json(403, {"error": "local only"})
-            rid = secrets.token_hex(6)
-            pushed = send_push(body, rid)
-            if not pushed and time.time() - last_watch_seen > WATCH_ACTIVE_SECONDS:
-                # No push possible and the watch app isn't open: don't delay the normal Mac prompt.
-                return self._json(200, {"decision": None, "reason": "watch inactive"})
-            d0 = describe(body)
+            modern = self.path == "/orbit-hook"
+            provider = "Claude"
+            if modern:
+                if not TOKEN or not secrets.compare_digest(sign(TOKEN, self.raw_body),
+                                                           self.headers.get("X-Orbit-Signature", "")):
+                    return self._json(403, {"error": "signature"})
+                provider = body.get("provider")
+                if provider not in ("Codex","Claude"):
+                    return self._json(400, {})
+                if body.get("kind") == "Stop":
+                    tid = provider + ":" + str(body.get("turn",""))[:32]
+                    item = {"id": tid, "provider": provider, "cwd": body.get("cwd",""), "at": time.time()}
+                    with lock:
+                        if any(t["id"] == tid for t in turns):
+                            return self._json(200, {})
+                        turns.append(item)
+                        del turns[:-12]
+                    _remote_wake.set()
+                    notice = dict(item, tool="Stop", summary="Turn ended")
+                    threading.Thread(target=send_push, args=(body, "done-"+secrets.token_hex(12), notice, "turn"), daemon=True).start()
+                    return self._json(200, {})
+                if provider != "Codex" or body.get("kind") != "PermissionRequest":
+                    return self._json(400, {})
+            rid = ("cx-" if modern else "") + secrets.token_hex(16)
+            wait = 90 if modern else min(max(0, int(body.get("_wait", WAIT_SECONDS))), 600)
+            info = describe(body)
+            if modern:
+                command = body["tool_input"]["command"]
+                info.update(tool=body["tool_name"], summary=command[:110], detail=command)
+            info.update(id=rid, provider=provider, created_at=time.time(), expiresAt=time.time()+wait)
             ev = threading.Event()
-            info = {
-                "id": rid,
-                "tool": d0["tool"],
-                "summary": d0["summary"],
-                "detail": d0["detail"],
-                "cwd": d0["cwd"] or None,
-                "created_at": time.time(),
-            }
+            deadline = time.monotonic()+wait
             with lock:
-                pending[rid] = {"info": info, "event": ev, "decision": None}
+                pending[rid] = {"info":info, "event":ev, "decision":None, "deadline":deadline}
             _remote_wake.set()
-            wait = min(int(body.get("_wait", WAIT_SECONDS)), 600)
-            ev.wait(wait)
+            def deliver():
+                try:
+                    pushed = send_push(body, rid, info)
+                except Exception:
+                    pushed = False
+                if not pushed and time.time()-last_watch_seen > WATCH_ACTIVE_SECONDS:
+                    ev.set()
+            threading.Thread(target=deliver, daemon=True).start()
+            ev.wait(max(0,deadline-time.monotonic()))
             with lock:
                 decision = pending.pop(rid)["decision"]
-            return self._json(200, {"decision": decision})  # None = no answer, fall back to Mac prompt
+            _remote_wake.set()
+            answer = {"decision":decision}
+            if modern and decision:
+                answer["proof"] = sign(TOKEN, self.raw_body+b":"+decision["behavior"].encode())
+            return self._json(200, answer)
 
         if IS_MAC and self.path == "/api/command":
             if not self._bearer():
@@ -1045,7 +1077,7 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/decide":
             if not self._authed():
                 return self._json(401, {"error": "bad token"})
-            if not apply_decision(body.get("id"), bool(body.get("allow"))):
+            if not apply_decision(body.get("id"), body.get("allow")):
                 return self._json(404, {"error": "request gone"})
             return self._json(200, {"ok": True})
 

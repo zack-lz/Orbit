@@ -130,9 +130,9 @@ export default {
           aps: {
             alert: { "title-loc-key": "push.title", "loc-key": "push.body" },   // localised by the app; replaced by the decrypted text
             sound: "default",
-            category: full ? "APPROVAL" : "OPEN",
+            category: full && b.kind !== "turn" && !b.id.startsWith("cx-") ? "APPROVAL" : "OPEN",
             "mutable-content": full ? 1 : 0,
-            "interruption-level": "time-sensitive",
+            "interruption-level": b.kind === "turn" ? "active" : "time-sensitive",
           },
           id: b.id,
           ...(full ? { enc: b.enc } : {}),

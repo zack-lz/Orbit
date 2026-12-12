@@ -1,3 +1,9 @@
+> **Orbit Bridge 3.0.0** · [Codex and Claude setup](docs/ORBIT3.md) · [Mac ZIP](https://github.com/zack-lz/Orbit/releases/latest/download/Orbit-Bridge-mac.zip) · [Windows ZIP](https://github.com/zack-lz/Orbit/releases/latest/download/Orbit-Bridge-windows.zip)
+>
+> **Mac 升级**：解压后在 Orbit-Bridge 文件夹运行 `bash install.sh --codex-only`。保留已有配对和 Claude 设置。在 Codex 中审核并信任 Hook。请勿先卸载。完整审批界面需要 Orbit 3 客户端。
+>
+> **Mac upgrade** — Run `bash install.sh --codex-only` from the extracted Orbit-Bridge folder. Review the hooks in Codex. Keep your existing pairing and Claude settings. Do not uninstall first. Full approval UI requires Orbit 3.
+
 <p align="center">
   <img src="assets/icon-256.png" width="96" height="96" alt="Orbit icon">
 </p>
