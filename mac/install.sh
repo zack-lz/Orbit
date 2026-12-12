@@ -48,7 +48,9 @@ fi
 command -v python3 >/dev/null || { echo "python3 is required (xcode-select --install)"; exit 1; }
 mkdir -p "$DIR/apns" "$HOME/.claude" "$HOME/Library/LaunchAgents"
 chmod 700 "$DIR" "$DIR/apns"
-cp "$SRC/server.py" "$SRC/orbit_bridge.py" "$SRC/music_mac.py" "$SRC/statusline.py" "$SRC/permission_hook.py" "$SRC/orbit_hooks.py" "$SRC/codex_usage.py" "$DIR/"
+cp "$SRC/server.py" "$SRC/orbit_bridge.py" "$SRC/music_mac.py" "$SRC/statusline.py" "$SRC/permission_hook.py" "$SRC/orbit_hooks.py" "$SRC/codex_usage.py" "$SRC/orbit_update.py" "$DIR/"
+# Only downloads carry VERSION; without it the bridge never updates itself.
+rm -f "$DIR/VERSION"; [ ! -f "$SRC/VERSION" ] || cp "$SRC/VERSION" "$DIR/"
 rm -rf "$DIR/web" && cp -R "$SRC/web" "$DIR/web"
 chmod +x "$DIR"/*.py
 

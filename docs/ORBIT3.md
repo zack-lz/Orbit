@@ -6,7 +6,7 @@ This repository distributes the desktop bridge only. The iPhone and Watch apps a
 
 This revision reads account rate limits and daily token totals through the local Codex app server. It also aggregates token counters from local session logs when available. Only counters and model names are used for the usage breakdown. Account totals and computer-local activity have different scopes. Missing readings appear as dashes. Use the matching Orbit 3.0.0 mobile build 11 or later.
 
-Existing paired Mac installations of Bridge 3.0 can run `bash Upgrade-Orbit.command` from the extracted folder. This backs up the previous bridge scripts, keeps pairing and hooks, restarts the service and checks availability. Use the normal installer for first-time setup. Windows users should preserve their .state directory and replace the program files while the bridge is stopped.
+Existing paired Mac installations of Bridge 3.0 can run `bash Upgrade-Orbit.command` from the extracted folder. This backs up the previous bridge scripts, keeps pairing and hooks, restarts the service and restores the previous version if the new one does not start. Use the normal installer for first-time setup. Windows users should preserve their .state directory and replace the program files while the bridge is stopped.
 
 ## Pairing and opt-in
 

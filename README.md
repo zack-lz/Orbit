@@ -53,7 +53,7 @@ Account and local totals cover different activity. Orbit keeps them separate. A 
 
 ### Enable Codex
 
-- **Mac, already paired on 3.0** — Extract the updated ZIP and run `bash Upgrade-Orbit.command` from the Orbit-Bridge folder. The script backs up the bridge code, keeps pairing, restarts the service and checks the meter.
+- **Mac, already paired on 3.0** — Extract the updated ZIP and run `bash Upgrade-Orbit.command` from the Orbit-Bridge folder. The script backs up the bridge code, keeps pairing, restarts the service and restores the old version if the new one does not start.
 - **New Mac setup** — Run `bash install.sh --codex-only` for Codex. For both providers run `bash install.sh` followed by `bash install.sh --codex`.
 - **Windows** — Follow the Windows setup below. With the packaged virtual environment active, run `python orbit_hooks.py install Codex`. Preserve the existing `.state` directory when upgrading.
 - **Approvals** — Review the Orbit hooks in Codex. Open Orbit to inspect supported commands and patches. Unanswered requests return to the computer after 90 seconds. Turn notifications report the end of a turn, not whether it succeeded.
@@ -196,6 +196,23 @@ The default Claude setup connects Claude Code to Orbit by editing `~/.claude/set
 Mac: files live in `~/.claude-watch/`, the service is a user LaunchAgent (`com.orbit.bridge`).
 Windows: files live in the folder you unzipped, plus a Startup shortcut `Orbit Bridge.lnk` if you enabled auto-start.
 
+## Automatic updates
+
+From 3.1.0 the bridge keeps itself up to date. Older versions need one last manual update.
+
+* Once a day it asks GitHub for a newer release. No personal data is sent.
+* It installs only releases signed with Orbit's release key, which is kept off GitHub, and checks the download against that signature.
+* It waits until no request is waiting for your answer, then restarts. Expect a few seconds offline. Pairing, settings and hooks stay as they are.
+* If the new version does not start, the old one is put back.
+
+Automatic updates currently run on the Mac. The Windows bridge contains the same updater, but Windows releases are not signed for it yet, so keep updating Windows by hand for now.
+
+| | Mac | Windows |
+|---|---|---|
+| Status | `python3 ~/.claude-watch/orbit_update.py status` | `AUTO_UPDATE.bat` |
+| Turn off / on | `python3 ~/.claude-watch/orbit_update.py off` (or `on`) | `AUTO_UPDATE.bat` |
+| Check now | `python3 ~/.claude-watch/orbit_update.py now` | – |
+
 ## About quota accuracy
 
 Claude's usage endpoint is cached on Anthropic's side and can be several minutes behind. Orbit therefore combines three sources:
@@ -325,7 +342,7 @@ Copyright 2026 Zixian Lin. This repository (the Orbit bridge for Mac and Windows
 
 **Mac 升级**
 
-已有 3.0 配对时，解压新版 Mac 包，在 Orbit-Bridge 目录执行 `bash Upgrade-Orbit.command`。脚本会备份旧代码、保留配对、重启服务并检查额度接口。不要先卸载。首次只接入 Codex 可运行 `bash install.sh --codex-only`。同时接入两者时，先运行 `bash install.sh`，再运行 `bash install.sh --codex`。
+已有 3.0 配对时，解压新版 Mac 包，在 Orbit-Bridge 目录执行 `bash Upgrade-Orbit.command`。脚本会备份旧代码、保留配对、重启服务，新版本启动失败时恢复旧版本。不要先卸载。首次只接入 Codex 可运行 `bash install.sh --codex-only`。同时接入两者时，先运行 `bash install.sh`，再运行 `bash install.sh --codex`。
 
 **Windows 升级**
 
@@ -421,6 +438,23 @@ Copyright 2026 Zixian Lin. This repository (the Orbit bridge for Mac and Windows
 |---|---|
 | `hooks.PermissionRequest` | 把授权请求交给 bridge，让你在手表上回答。bridge 没运行或没人回答时，一切照旧，仍是电脑上的原提示。 |
 | `statusLine` | 在终端界面使用 Claude Code 时提供实时用量。只在你还没有状态栏时才设置。 |
+
+### 自动更新
+
+从 3.1.0 开始，bridge 会自动更新。更早的版本需要最后手动更新一次。
+
+* 每天向 GitHub 查询一次新版本，不发送任何个人数据。
+* 只安装用 Orbit 发布密钥签名的版本，并核对下载内容。这个密钥不放在 GitHub 上。
+* 有授权请求在等你处理时不会更新。更新时会断开几秒，配对、设置和 Hook 保持不变。
+* 新版本启动失败时自动恢复旧版本。
+
+目前自动更新只在 Mac 上启用。Windows 版已包含同样的功能，但 Windows 安装包还没有签名，请暂时继续手动更新。
+
+| | Mac | Windows |
+|---|---|---|
+| 查看状态 | `python3 ~/.claude-watch/orbit_update.py status` | `AUTO_UPDATE.bat` |
+| 关闭 / 打开 | `python3 ~/.claude-watch/orbit_update.py off`（或 `on`） | `AUTO_UPDATE.bat` |
+| 立即检查 | `python3 ~/.claude-watch/orbit_update.py now` | – |
 
 ### 关于额度的准确性
 

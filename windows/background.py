@@ -3,6 +3,7 @@ import argparse
 import logging
 from logging.handlers import RotatingFileHandler
 import msvcrt
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -70,6 +71,7 @@ def supervise(demo=False):
                 command.append('--demo')
             started = time.monotonic()
             child = subprocess.Popen(command, cwd=ROOT, stdin=subprocess.DEVNULL,
+                                     env={**os.environ, 'ORBIT_SUPERVISED': '1'},
                                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                      creationflags=subprocess.CREATE_NO_WINDOW)
             logging.info('Started server pid=%s', child.pid)

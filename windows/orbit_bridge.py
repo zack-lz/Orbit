@@ -11,6 +11,7 @@ Only the Python standard library is used.
 import base64
 import hashlib
 from orbit_hooks import prove, sign
+import orbit_update
 from codex_usage import Meter
 codex_meter = Meter()
 import json
@@ -71,6 +72,7 @@ def load_token():
 
 TOKEN = ""   # set by configure() or loaded in main()
 WATCH_ACTIVE_SECONDS = int(os.environ.get("CLAUDE_WATCH_ACTIVE", "20"))
+VERSION = orbit_update.installed()   # read once: what this process runs, not what is on disk
 lock = threading.Lock()
 _failures = {}  # client ip -> recent failed-auth timestamps (5 failures-in-5-min style lockout)
 last_watch_seen = 0.0  # last time the watch app polled /state
@@ -959,7 +961,9 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e:  # noqa: BLE001
                 return self._json(500, {"error": str(e)})
         if self.path == "/health":
-            return self._json(200, {"ok": True})
+            # Version and process id let the updater on this computer see that the new version took over.
+            local = {"version": VERSION, "pid": os.getpid()} if self._is_local() else {}
+            return self._json(200, {"ok": True, **local})
         if self.path == "/state":
             if not self._authed():
                 return self._json(401, {"error": "bad token"})
@@ -1110,6 +1114,7 @@ def _serve():
     threading.Thread(target=usage_loop, daemon=True).start()
     threading.Thread(target=stats_loop, daemon=True).start()
     threading.Thread(target=remote_loop, daemon=True).start()
+    orbit_update.start(idle=lambda: not pending, ports=[PORT] if IS_MAC else [PORT, 8765])
     print(f"Orbit bridge listening on :{PORT}", file=sys.stderr)
     return srv
 

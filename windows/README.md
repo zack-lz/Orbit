@@ -56,6 +56,10 @@ State (keys, logs) lives in `.state\`: `pairing.key`, `server.log`, `runner.log`
 | Nothing at start-up | Run `START.bat`, read the window, check `.state\server.log`. |
 | Old copy still running | Run `STOP.bat` in the old folder first. |
 
+## Updates
+
+Run `STOP.bat`, copy the files of the new download over this folder (keep `.state` and `settings.json`), then run `START.bat`. The updater is included, but Windows releases are not signed for automatic updates yet. `AUTO_UPDATE.bat` shows and changes the setting.
+
 ## Uninstall
 
 `STOP.bat` → `REMOVE_AUTO_START.bat` → delete the folder. To drop the Claude hook, remove the `permission_hook.py` entry from `%USERPROFILE%\.claude\settings.json` (backup: `settings.json.bak-orbit`).

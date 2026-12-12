@@ -23,7 +23,7 @@ jobs:
           for p in mac windows; do
             mkdir -p "out/$p"
             cp -R "$p" "out/$p/Orbit-Bridge"
-            cp LICENSE docs/ORBIT3.md "out/$p/Orbit-Bridge/"
+            cp LICENSE VERSION docs/ORBIT3.md "out/$p/Orbit-Bridge/"
             (cd "out/$p" && zip -qr "../Orbit-Bridge-$p.zip" Orbit-Bridge)
           done
           gh release create "v$version" out/Orbit-Bridge-mac.zip out/Orbit-Bridge-windows.zip \

@@ -1,6 +1,6 @@
 # Orbit — Privacy Policy
 
-*Effective 16 November 2026.*
+*Effective 12 December 2026.*
 
 Orbit is a companion app for iPhone and Apple Watch. It shows your Claude Code quota, lets you answer Claude Code permission requests, and remote-controls the music on your own computer. It talks to a small program (the **Orbit bridge**) that you run on **your own Mac or Windows PC**.
 
@@ -26,6 +26,7 @@ For background notifications and for use away from your home Wi-Fi, Orbit uses a
 
 * **Apple** — Sign in with Apple and the Apple Push Notification service.
 * **Cloudflare** — hosts the relay.
+* **GitHub** — the bridge on your computer checks there once a day for a new version. GitHub sees the IP address of that request, as with any download. No Orbit data is sent, and you can turn the check off.
 
 Orbit does not communicate with Anthropic. Claude Code on *your* computer does what it always does; Orbit only reads its local output and answers its permission hooks.
 
@@ -33,6 +34,7 @@ Orbit does not communicate with Anthropic. Claude Code on *your* computer does w
 
 * Sign out in Settings to erase everything stored on the device.
 * Run your own relay (instructions in the repository) or disable remote access on the bridge (`ORBIT_REMOTE=0`).
+* Turn off automatic updates of the bridge (`orbit_update.py off`, or `AUTO_UPDATE.bat` on Windows).
 * Revoke the Sign in with Apple link in iOS Settings → your name → Sign in with Apple.
 
 ## Children

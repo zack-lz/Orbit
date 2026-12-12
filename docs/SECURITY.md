@@ -31,6 +31,16 @@ The full pairing link (the QR code) **is** the key. Whoever has it can read your
 * Replay and stale-message protection for remote decisions (timestamp window + single-use nonce, applied only to a pending request).
 * If you don't trust a shared relay, run your own ([relay/README.md](../relay/README.md)) and set `ORBIT_RELAY_URL`, or disable remote access with `ORBIT_REMOTE=0`.
 
+## Automatic updates
+
+The bridge can allow actions on your computer, so an update must be trustworthy:
+
+* A release is installed only if its manifest has a valid Ed25519 signature and the download matches the SHA-256 hash inside it. The public key is in `orbit_update.py`.
+* The private key is kept on the maintainer's computer, not on GitHub. Control of the GitHub account or its workflows alone is not enough to update installed bridges. Control of the maintainer's computer is.
+* Only newer versions are installed. Someone who controls the download path can withhold an update but not downgrade you.
+* On Windows, changed Python requirements would be installed from PyPI, as `START.bat` does.
+* To decide yourself: `python3 ~/.claude-watch/orbit_update.py off` on a Mac, `AUTO_UPDATE.bat` on Windows.
+
 ## Known limits
 
 * **Plain HTTP on the LAN.** The direct connection is not encrypted (the relay path is); anyone who can sniff your Wi-Fi can read the key. Use a WPA2/WPA3 network you trust.

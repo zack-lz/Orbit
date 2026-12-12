@@ -1,4 +1,7 @@
 """Local iPhone remote for Apple Music on Windows. Python 3.11."""
+import orbit_update
+if __name__ == '__main__':
+    orbit_update.recover()   # before anything an interrupted update may have left half replaced
 import argparse
 import asyncio
 import base64

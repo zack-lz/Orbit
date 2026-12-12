@@ -42,6 +42,10 @@ The first time Orbit controls Music, macOS asks to allow Python to control "Musi
 
 Play/pause, previous/next, seek, volume, mute (volume to 0 and back), cover art, the next 30 tracks of the current playlist (tap to play), and plain-text lyrics. The Music app does not expose timed lyrics to scripts.
 
+## Updates
+
+The bridge updates itself ([how it works](https://github.com/zack-lz/Orbit#automatic-updates)). Turn it off with `python3 ~/.claude-watch/orbit_update.py off`. To update by hand, run `bash Upgrade-Orbit.command` from a new download.
+
 ## Uninstall
 
 ```bash
