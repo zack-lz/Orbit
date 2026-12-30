@@ -52,7 +52,9 @@ def _read():
     """State of whichever supported player is current (raises on failure)."""
     other = netease_mac.read()
     if other:
-        return _base(available=True, player="netease", **other)
+        song = _netease_song(other)
+        art = song["id"] if song and netease_mac.online() and netease_mac.picture_url(song["picture"]) else ""
+        return _base(available=True, player="netease", cover=art, **other)
     if not _running():
         return _base(message="请先在“音乐”或网易云音乐里播放一首歌")
     script = f'''
@@ -133,6 +135,12 @@ def _netease():
     return netease_mac.read() is not None
 
 
+def _netease_song(current):
+    """The playlist entry of the song NetEase is playing, if the list has it."""
+    i = netease_mac.find(current["title"], current["artist"], current["duration"])
+    return None if i is None else {**netease_mac.playlist()[i], "index": i}
+
+
 def _publish():
     """Re-read at once so the answer to a command already shows its effect."""
     try:
@@ -183,6 +191,9 @@ def cover(version):
     s = state()
     if not s.get("cover") or (version and version != s["cover"]):
         return None
+    if s.get("player") == "netease":
+        song = _netease_song(s)
+        return netease_mac.cover(song) if song and song["id"] == s["cover"] else None
     path = os.path.join(tempfile.gettempdir(), f"orbit-art-{os.getuid()}.bin")
     _osa(f'''
 tell application "Music"
@@ -204,8 +215,15 @@ def _fmt(sec):
 
 
 def queue(limit=30):
-    if _netease():
-        return {"available": False, "tracks": [], "message": "网易云音乐暂不支持查看待播放列表"}
+    current = netease_mac.read()
+    if current:
+        song = _netease_song(current)
+        if not song:
+            return {"available": False, "tracks": [], "message": "网易云的播放列表里没找到当前歌曲"}
+        tracks = netease_mac.upcoming(song["index"], limit)
+        return {"available": True, "playable": False, "tracks": tracks,
+                "message": f"按列表顺序显示 {len(tracks)} 首，随机播放时顺序可能不同；网易云暂不支持点歌。"
+                           if tracks else "列表里后面没有歌了"}
     if not _running():
         return {"available": False, "tracks": [], "message": "请先打开“音乐”App"}
     script = f'''
@@ -259,8 +277,15 @@ def queue_play(index, queue_id):
 
 
 def lyrics():
-    if _netease():
-        return {"available": False, "lines": [], "message": "网易云音乐暂不支持在这里显示歌词"}
+    current = netease_mac.read()
+    if current:
+        song = _netease_song(current)
+        if not song:
+            return {"available": False, "lines": [], "message": "网易云的播放列表里没找到当前歌曲，取不到歌词"}
+        try:
+            return netease_mac.lyrics(song)
+        except (OSError, ValueError):
+            return {"available": False, "lines": [], "message": "暂时连不上网易云歌词服务"}
     if not _running():
         return {"available": False, "lines": [], "message": "请先打开“音乐”App"}
     try:

@@ -26,6 +26,7 @@ For background notifications and for use away from your home Wi-Fi, Orbit uses a
 
 * **Apple** — Sign in with Apple and the Apple Push Notification service.
 * **Cloudflare** — hosts the relay.
+* **NetEase (网易云音乐)** — only when you use NetEase Cloud Music on a Mac: the bridge asks NetEase for the cover and lyrics of the current song, sending the song number or picture address, without your account. NetEase sees your IP address. Set `ORBIT_NETEASE_ONLINE=0` to turn this off.
 * **GitHub** — the bridge on your computer checks there once a day for a new version. GitHub sees the IP address of that request, as with any download. No Orbit data is sent, and you can turn the check off.
 
 Orbit does not communicate with Anthropic. Claude Code on *your* computer does what it always does; Orbit only reads its local output and answers its permission hooks.

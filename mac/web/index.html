@@ -128,8 +128,7 @@ if(typeof state.scanner_url==='string'&&state.scanner_url){scannerUrl=state.scan
   $('connection').textContent=state.available?'已连接':'等待音乐';
   const netease=state.player==='netease';
   document.querySelector('.eyebrow').textContent=netease?'NOW PLAYING · 网易云音乐':'NOW PLAYING · APPLE MUSIC';
-  document.querySelector('.feature-buttons').style.display=netease?'none':'';
-  if(netease){if(lyricsVisible)setLyricsVisible(false);if($('queueDialog').open)$('queueDialog').close();}$('dot').classList.add('live');
+$('dot').classList.add('live');
   $('title').textContent=state.title||'等一首好音乐';$('artist').textContent=state.artist||(netease?'网易云音乐':'Apple Music');$('album').textContent=state.album||'';
   $('note').textContent=state.message||'音乐从电脑播放，手机随手控制。';
   $('playIcon').setAttribute('d',state.playing?'M8 6h6v20H8zM19 6h6v20h-6z':'M11 6l16 10-16 10z');
@@ -255,7 +254,7 @@ async function playQueue(index,queueId,title){
 
 async function loadQueue(){
   const status=$('queueStatus'),list=$('queueList');
-  status.textContent='正在读取 Apple Music 队列…';$('queueRefresh').disabled=true;
+  status.textContent='正在读取待播放列表…';$('queueRefresh').disabled=true;
   try{
     const data=await(await api('/api/queue')).json();list.replaceChildren();
     if(!data.available){status.textContent=data.message||'暂时无法读取队列，请在电脑上打开 Apple Music。';return;}
@@ -263,9 +262,9 @@ async function loadQueue(){
     for(const track of tracks){
       const item=document.createElement('li'),play=document.createElement('button'),content=document.createElement('div'),title=document.createElement('strong'),detail=document.createElement('small'),duration=document.createElement('time');
       title.textContent=track.title;detail.textContent=track.detail||'';duration.textContent=track.duration||'';
-      content.append(title,detail);play.className='queue-song';play.setAttribute('aria-label','播放 '+track.title);play.append(content,duration);play.addEventListener('click',()=>playQueue(tracks.indexOf(track),data.queue_id,track.title));item.append(play);list.append(item);
+      content.append(title,detail);play.className='queue-song';play.setAttribute('aria-label','播放 '+track.title);play.append(content,duration);if(data.playable!==false)play.addEventListener('click',()=>playQueue(tracks.indexOf(track),data.queue_id,track.title));item.append(play);list.append(item);
     }
-    status.textContent=tracks.length?'已读取 '+tracks.length+' 首；更多曲目请在电脑端查看。':'当前没有可读取的待播放歌曲。';
+    status.textContent=data.message?data.message:tracks.length?'已读取 '+tracks.length+' 首；更多曲目请在电脑端查看。':'当前没有可读取的待播放歌曲。';
   }catch(error){status.textContent=error.message;}
   finally{$('queueRefresh').disabled=false;}
 }
@@ -363,7 +362,7 @@ function displayLyrics(data,force=false){
       $('lyricsLines').append(element);lyricElements.push({element,words});
     }
   }
-  const source=data.source==='apple_local'?'Apple Music 本机':data.source==='lrclib'?'LRCLIB':'Apple Music';
+  const source=data.source==='apple_local'?'Apple Music 本机':data.source==='lrclib'?'LRCLIB':data.source==='netease'?'网易云音乐':'Apple Music';
   const precision=data.mode==='word'?'逐字／词同步':data.mode==='line'?'逐行同步':'文本歌词';
   $('lyricsStatus').textContent=data.available?source+' · '+precision+(data.upgrade_pending?' · 正在查找更完整的时间信息':''):data.message||'暂时没有可读取的歌词。';
   startLyricsAnimation();
