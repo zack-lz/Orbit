@@ -1,10 +1,12 @@
-"""Apple Music (macOS Music.app) backend for the Orbit bridge.
+"""Music backend for the Orbit bridge on macOS: Apple Music, or NetEase Cloud Music while that is what plays.
 Speaks the same API as zack-lz/Apple-Music-Remote so its web UI works unchanged on a Mac.
 Controls Music.app with AppleScript; macOS asks once for Automation permission."""
 import secrets
 import subprocess
 import threading
 import time
+
+import netease_mac
 
 SEP = "\x1f"
 _lock = threading.Lock()
@@ -36,7 +38,7 @@ def _running():
 def _base(**kw):
     d = {"available": False, "playing": False, "title": "", "artist": "", "album": "", "cover": "",
          "position": 0, "duration": 0, "volume": None, "muted": False, "ui_version": "9",
-         "online_lyrics": False, "controls": {}, "message": ""}
+         "online_lyrics": False, "controls": {}, "message": "", "player": "apple"}
     d.update(kw)
     return d
 
@@ -47,9 +49,12 @@ _poller = {"started": False}
 
 
 def _read():
-    """One AppleScript round trip -> state dict (raises on failure)."""
+    """State of whichever supported player is current (raises on failure)."""
+    other = netease_mac.read()
+    if other:
+        return _base(available=True, player="netease", **other)
     if not _running():
-        return _base(message="请先打开“音乐”App 并播放一首歌")
+        return _base(message="请先在“音乐”或网易云音乐里播放一首歌")
     script = f'''
 tell application "Music"
   set pstate to player state as string
@@ -123,7 +128,28 @@ def refresh_now():
     touch()
 
 
+def _netease():
+    """Is NetEase what the phone is controlling right now?"""
+    return netease_mac.read() is not None
+
+
+def _publish():
+    """Re-read at once so the answer to a command already shows its effect."""
+    try:
+        v = _read()
+        v["_sampled"] = time.time()
+        with _lock:
+            _state.update(v=v, t=time.time(), ok_at=time.time(), ver=_state["ver"] + 1)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def command(action, value=None):
+    if _netease():
+        netease_mac.command(action, value)
+        time.sleep(0.15)
+        _publish()
+        return True
     if not _running() and action != "toggle":
         raise ValueError("请先打开“音乐”App")
     if action == "toggle":
@@ -146,13 +172,7 @@ def command(action, value=None):
     else:
         raise ValueError("unknown action")
     time.sleep(0.15)
-    try:
-        v = _read()
-        v["_sampled"] = time.time()
-        with _lock:
-            _state.update(v=v, t=time.time(), ok_at=time.time(), ver=_state["ver"] + 1)
-    except Exception:  # noqa: BLE001
-        pass
+    _publish()
     return True
 
 
@@ -184,6 +204,8 @@ def _fmt(sec):
 
 
 def queue(limit=30):
+    if _netease():
+        return {"available": False, "tracks": [], "message": "网易云音乐暂不支持查看待播放列表"}
     if not _running():
         return {"available": False, "tracks": [], "message": "请先打开“音乐”App"}
     script = f'''
@@ -218,7 +240,7 @@ end tell'''
 
 
 def queue_play(index, queue_id):
-    if queue_id != _queue["id"]:
+    if _netease() or queue_id != _queue["id"]:
         raise ValueError("队列已变化，请刷新")
     cur = state()
     if cur.get("cover") is None:
@@ -237,6 +259,8 @@ def queue_play(index, queue_id):
 
 
 def lyrics():
+    if _netease():
+        return {"available": False, "lines": [], "message": "网易云音乐暂不支持在这里显示歌词"}
     if not _running():
         return {"available": False, "lines": [], "message": "请先打开“音乐”App"}
     try:

@@ -125,8 +125,12 @@ if(typeof state.scanner_url==='string'&&state.scanner_url){scannerUrl=state.scan
   lastState=state;
   if(changed)resetLyricsForTrack();
   if(!restored)rememberPlayback(state);
-  $('connection').textContent=state.available?'已连接':'等待 Apple Music';$('dot').classList.add('live');
-  $('title').textContent=state.title||'等一首好音乐';$('artist').textContent=state.artist||'Apple Music';$('album').textContent=state.album||'';
+  $('connection').textContent=state.available?'已连接':'等待音乐';
+  const netease=state.player==='netease';
+  document.querySelector('.eyebrow').textContent=netease?'NOW PLAYING · 网易云音乐':'NOW PLAYING · APPLE MUSIC';
+  document.querySelector('.feature-buttons').style.display=netease?'none':'';
+  if(netease){if(lyricsVisible)setLyricsVisible(false);if($('queueDialog').open)$('queueDialog').close();}$('dot').classList.add('live');
+  $('title').textContent=state.title||'等一首好音乐';$('artist').textContent=state.artist||(netease?'网易云音乐':'Apple Music');$('album').textContent=state.album||'';
   $('note').textContent=state.message||'音乐从电脑播放，手机随手控制。';
   $('playIcon').setAttribute('d',state.playing?'M8 6h6v20H8zM19 6h6v20h-6z':'M11 6l16 10-16 10z');
   $('toggle').setAttribute('aria-label',state.playing?'暂停':'播放');

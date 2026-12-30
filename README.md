@@ -225,6 +225,8 @@ Inside one limit window utilisation never goes down, so Orbit keeps the higher v
 
 ## Music details
 
+**NetEase Cloud Music on the Mac (3.2.0):** while 网易云音乐 is the current player, the Music page controls it: title, artist, play/pause, previous/next, seeking and the Mac's volume. Cover art, the queue and lyrics are not available for it. This uses a private macOS interface, so a system update could break it. Windows does not support it yet.
+
 | | Mac (Music.app) | Windows (Apple Music) |
 |---|---|---|
 | Playback, seek, volume | ✅ | ✅ (volume = default output device of the PC) |
@@ -467,6 +469,8 @@ Claude 的用量接口在 Anthropic 一侧有缓存，可能晚几分钟。Orbit
 同一个额度窗口内用量只增不减，所以 Orbit 保留较高的值；进入新窗口则用新值。实时读取始终优先。
 
 ### 音乐功能差异
+
+**Mac 上的网易云音乐（3.2.0）：** 当网易云是正在播放的应用时，音乐页会控制它：歌名、歌手、播放/暂停、上一首/下一首、拖动进度和 Mac 的系统音量。暂不支持封面、待播放列表和歌词。它用的是苹果未公开的系统接口，系统升级后可能失效。Windows 版暂不支持。
 
 | | Mac（“音乐”App） | Windows（Apple Music） |
 |---|---|---|
